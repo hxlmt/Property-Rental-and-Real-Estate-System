@@ -1,0 +1,19 @@
+{
+  "workflow_tests": 19,
+  "workflow_failures": 0,
+  "main_menu_end_to_end": "passed",
+  "menu_checkpoints": [
+    "APPLICATION SUBMITTED SUCCESSFULLY",
+    "APPLICATION APPROVED",
+    "Payment successful!",
+    "Amount Paid: RM3500.00",
+    "PAYMENT HISTORY",
+    "Total Leases for Your Properties:",
+    "Exported successfully to:",
+    "has been terminated.",
+    "TERMINATED",
+    "Goodbye!"
+  ],
+  "report_export": "passed",
+  "java": "java 21.0.12.1 2026-08-18 LTS"
+}

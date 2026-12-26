@@ -6,6 +6,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 public class ReportExporter {
@@ -24,7 +25,7 @@ public class ReportExporter {
             throw new ReportException("Failed to create output directory: " + parent, e);
         }
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(path.toFile()))) {
+        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             writer.write(bundle.toExportString());
         } catch (IOException e) {
             throw new ReportException("Failed to export report to file: " + path, e);

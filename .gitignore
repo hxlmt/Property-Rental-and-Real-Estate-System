@@ -1,0 +1,8 @@
+build/
+*.class
+*.jar
+*.log
+__pycache__/
+.idea/
+.DS_Store
+reports_*.txt

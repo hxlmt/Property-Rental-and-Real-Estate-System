@@ -27,14 +27,22 @@ public class LeaseManager {
             return null;
         }
         
-        if (startDate.isAfter(endDate)) {
+        if (startDate == null || endDate == null || startDate.isAfter(endDate)) {
             System.out.println("[X] Start date must be before end date.");
+            return null;
+        }
+        if (tenant == null || !Double.isFinite(monthlyRent) || monthlyRent <= 0
+                || !Double.isFinite(depositAmount) || depositAmount < 0
+                || !Double.isFinite(lateFeeAmount) || lateFeeAmount < 0 || gracePeriodDays < 0) {
+            System.out.println("[X] Tenant, rent, deposit, late fee or grace period is invalid.");
             return null;
         }
         
         // Get landlord from property
         Landlord landlord = null;
-        if (property.getLandlordUsername() != null) {
+        if (property.getLandlord() != null) {
+            landlord = property.getLandlord();
+        } else if (property.getLandlordUsername() != null) {
             landlord = new Landlord(property.getLandlordUsername(), "", "", "", "");
         }
         
@@ -93,6 +101,10 @@ public class LeaseManager {
     public void terminateLease(String leaseId) {
         Lease l = findLeaseById(leaseId);
         if (l != null) {
+            if ("TERMINATED".equals(l.getStatus())) {
+                System.out.println("[!] This lease is already terminated.");
+                return;
+            }
             double outstanding = getBalanceDueNow(leaseId, l.getLateFeeAmount());
         if (outstanding > 0) {
             System.out.println("Warning: There are outstanding payments of RM" + String.format("%.2f", outstanding));
@@ -100,7 +112,10 @@ public class LeaseManager {
         }
             l.setStatus("TERMINATED");
             Property prop = l.getProperty();
-            if (prop != null) {
+            boolean hasOtherLease = leaseList.stream().anyMatch(other -> other != l
+                    && other.getProperty() == prop && !"TERMINATED".equals(other.getStatus())
+                    && !other.getEndDate().isBefore(LocalDate.now()));
+            if (prop != null && !hasOtherLease) {
                 prop.setStatus("Available");
             }
             System.out.println("[OK] Lease " + leaseId + " has been terminated.");
@@ -419,7 +434,7 @@ public class LeaseManager {
             paymentList.add(p);
             
             monthCount++;
-            due = due.plusMonths(1);
+            due = lease.getStartDate().plusMonths(monthCount - 1);
         }
         System.out.println("[OK] " + (monthCount - 1) + " payment records generated for " + lease.getLeaseId());
     }
@@ -438,11 +453,12 @@ public class LeaseManager {
             return;
         }
         
+        p.applyLateFee(p.getLease() != null ? p.getLease().getLateFeeAmount() : 0);
         p.markAsPaid();
         System.out.println("\n[OK] Payment successful!");
         System.out.println("     Payment ID : " + p.getPaymentId());
         System.out.println("     Month      : " + p.getMonth());
-        System.out.println("     Amount Paid: RM" + String.format("%.2f", p.getAmount()));
+        System.out.println("     Amount Paid: RM" + String.format("%.2f", p.getTotalAmountDue()));
         System.out.println("     Paid On    : " + p.getPaymentDate());
     }
 
@@ -480,7 +496,7 @@ public class LeaseManager {
                     p.getMonth(), p.getDueDate(), p.getAmount(), p.getStatusLabel(), feeStr);
                 
                 if (p.getStatus().equals("PAID")) {
-                    totalPaid += p.getAmount();
+                    totalPaid += p.getTotalAmountDue();
                 }
             }
         }
@@ -495,7 +511,7 @@ public class LeaseManager {
 
         double dueNow = getBalanceDueNow(leaseId, lease.getLateFeeAmount());
         double future = getFutureBalance(leaseId);
-        LocalDate nextDate = lease.getNextPaymentDate();
+        LocalDate nextDate = getNextUnpaidDate(leaseId);
 
         System.out.println("\n  Total Paid To Date : RM" + String.format("%.2f", totalPaid));
         System.out.println("  Balance Due (Now)  : RM" + String.format("%.2f", dueNow));
@@ -511,14 +527,14 @@ public class LeaseManager {
         double totalPaid = getTotalPaid(leaseId);
         double dueNow = getBalanceDueNow(leaseId, lease.getLateFeeAmount());
         double futureBal = getFutureBalance(leaseId);
-        LocalDate nextDue = lease.getNextPaymentDate();
+        LocalDate nextDue = getNextUnpaidDate(leaseId);
 
         String payStatus = dueNow > 0 ? "[PAYMENT DUE]" : "[UP TO DATE]";
 
         System.out.println("+------------------------------------------------------------------------------+");
         System.out.println("|                            PAYMENT SUMMARY                                   |");
         System.out.println("+------------------------------------------------------------------------------+");
-        System.out.printf("| Total Paid    : RM%-12.2f       Amount Due Now : $%-12.2f          |\n",
+        System.out.printf("| Total Paid    : RM%-12.2f       Amount Due Now : RM%-12.2f          |\n",
                            totalPaid, dueNow);
         System.out.printf("| Future Balance: RM%-12.2f      Payment Status : %-20s    |\n",
                            futureBal, payStatus);
@@ -594,11 +610,17 @@ public class LeaseManager {
     // HELPER METHODS
     // ==========================================================
 
+    private LocalDate getNextUnpaidDate(String leaseId) {
+        return paymentList.stream()
+            .filter(p -> leaseId.equalsIgnoreCase(p.getLeaseId()) && !"PAID".equals(p.getStatus()))
+            .map(Payment::getDueDate).min(LocalDate::compareTo).orElse(null);
+    }
+
     private double getTotalPaid(String leaseId) {
         double total = 0;
         for (Payment p : paymentList) {
             if (p.getLeaseId() != null && p.getLeaseId().equalsIgnoreCase(leaseId) && p.getStatus().equals("PAID")) {
-                total += p.getAmount();
+                total += p.getTotalAmountDue();
             }
         }
         return total;

@@ -86,7 +86,7 @@ public class ReportService {
         for (Payment p : payments) {
             if (p == null || p.getDueDate() == null) continue;
             if ("PAID".equals(p.getStatus())) continue;
-            if (!p.getDueDate().isBefore(today)) continue;
+            if (!p.isLateOn(today)) continue;
 
             Lease lease = findLeaseById(leases, p.getLeaseId());
             if (lease == null) continue;
@@ -95,7 +95,7 @@ public class ReportService {
             String tenantName = findTenantNameByUsername(tenants, tenantUsername);
 
             double lateFee = lease.getLateFeeAmount();
-            double amountDue = p.getAmount() + (lateFee > 0 ? lateFee : 0);
+            double amountDue = p.getAmountDueOn(today);
 
             temp[count++] = new OverdueTenant(
                 tenantUsername != null ? tenantUsername : "Unknown",
@@ -105,17 +105,6 @@ public class ReportService {
                 amountDue,
                 today
             );
-        }
-
-        if (count == 0) {
-            return new OverdueTenant[] {
-                new OverdueTenant("SAMPLE_001", "John", "RA-SAMPLE001", 
-                                today.minusDays(5), 1500.00, today),
-                new OverdueTenant("SAMPLE_002", "Jane ", "RA-SAMPLE002", 
-                                today.minusDays(12), 1200.00, today),
-                new OverdueTenant("SAMPLE_003", "Afiz", "RA-SAMPLE003", 
-                                today.minusDays(20), 2000.00, today)
-            };
         }
 
         OverdueTenant[] result = new OverdueTenant[count];
@@ -213,9 +202,8 @@ private double getTotalPaidForLease(String leaseId, Payment[] payments) {
             if (p == null || p.getStatus().equals("PAID") || p.getDueDate() == null) continue;
             // Only count payments that are due now or overdue (not future payments)
             if (!p.getDueDate().isAfter(today)) {
-                // Note: Payment.getTotalAmountDue() depends on lateFee being applied.
-                // Keep reports consistent and side-effect free: treat outstanding as base rent here.
-                total += p.getAmount();
+                // Compute fees without mutating the payment record.
+                total += p.getAmountDueOn(today);
             }
         }
         return total;
@@ -239,7 +227,7 @@ private double getTotalPaidForLease(String leaseId, Payment[] payments) {
         int count = 0;
         for (Payment p : payments) {
             if (p == null || p.getStatus().equals("PAID") || p.getDueDate() == null) continue;
-            if (p.getDueDate().isBefore(today)) count++;
+            if (p.isLateOn(today)) count++;
         }
         return count;
     }
@@ -257,7 +245,7 @@ private double getTotalPaidForLease(String leaseId, Payment[] payments) {
     private static boolean hasOverduePayment(String leaseId, Payment[] payments, LocalDate today) {
         for (Payment p : payments) {
             if (p == null || p.getStatus().equals("PAID") || p.getDueDate() == null) continue;
-            if (Objects.equals(leaseId, p.getLeaseId()) && p.getDueDate().isBefore(today)) {
+            if (Objects.equals(leaseId, p.getLeaseId()) && p.isLateOn(today)) {
                 return true;
             }
         }

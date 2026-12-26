@@ -65,7 +65,20 @@ public class Payment {
 
     // Check if overdue (past due date, still unpaid)
     public boolean isOverdue() {
-        return !status.equals("PAID") && LocalDate.now().isAfter(dueDate);
+        return !status.equals("PAID") && isLateOn(LocalDate.now());
+    }
+
+    public boolean isLateOn(LocalDate date) {
+        int grace = lease != null ? lease.getGracePeriodDays() : 0;
+        return date.isAfter(dueDate.plusDays(grace));
+    }
+
+    /** Side-effect-free balance for reports, including the agreed late fee. */
+    public double getAmountDueOn(LocalDate date) {
+        if ("PAID".equals(status)) return 0;
+        double fee = lateFee;
+        if (isLateOn(date) && lease != null) fee = Math.max(fee, lease.getLateFeeAmount());
+        return amount + fee;
     }
 
     // Apply late fee if overdue
@@ -78,9 +91,10 @@ public class Payment {
 
     // Mark as paid
     public void markAsPaid() {
+        if ("PAID".equals(status)) return;
+        applyLateFee(lease != null ? lease.getLateFeeAmount() : 0);
         this.paymentDate = LocalDate.now();
         this.status = "PAID";
-        this.lateFee = 0.0;
     }
 
     // Status label for display

@@ -2,7 +2,6 @@ package models;
 /* PAH YAN HAN
  */
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 
 public class Lease {
 
@@ -86,7 +85,9 @@ public Lease(Property property, Landlord landlord, Tenant tenant, Agent agent,
 
     // Utility methods
     public long getLeaseDurationMonths() {
-        return ChronoUnit.MONTHS.between(startDate, endDate);
+        long months = 0;
+        while (!startDate.plusMonths(months).isAfter(endDate)) months++;
+        return months;
     }
 
     public double getTotalLeaseValue() {
@@ -94,6 +95,7 @@ public Lease(Property property, Landlord landlord, Tenant tenant, Agent agent,
     }
 
     public void checkAndUpdateStatus() {
+        if ("TERMINATED".equals(status)) return;
         LocalDate today = LocalDate.now();
         if (isActiveOn(today)) {
             this.status = "ACTIVE";
@@ -103,14 +105,16 @@ public Lease(Property property, Landlord landlord, Tenant tenant, Agent agent,
     }
 
     public LocalDate getNextPaymentDate() {
+        if ("TERMINATED".equals(status)) return null;
         LocalDate today = LocalDate.now();
 
         if (today.isBefore(startDate)) {
             return startDate;
         }
+        int month = 0;
         LocalDate due = startDate;
         while (due.isBefore(today)) {
-            due = due.plusMonths(1);
+            due = startDate.plusMonths(++month);
         }
         if (due.isAfter(endDate)) {
             return null;
@@ -119,7 +123,7 @@ public Lease(Property property, Landlord landlord, Tenant tenant, Agent agent,
     }
 
     public boolean isActiveOn(LocalDate date) {
-        if (date == null) {
+        if (date == null || "TERMINATED".equals(status)) {
             return false;
         }
         return !date.isBefore(startDate) && !date.isAfter(endDate);

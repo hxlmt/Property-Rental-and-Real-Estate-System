@@ -398,6 +398,7 @@ public class PropertyManagement {
                     propertyList[j] = propertyList[j + 1];
                 }
                 propertyCount--;
+                propertyList[propertyCount] = null;
                 System.out.println("Property deleted successfully");
                 waitEnter();
                 return;

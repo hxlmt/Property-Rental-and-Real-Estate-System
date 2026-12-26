@@ -961,6 +961,7 @@ public class SearchApplicationModule {
                                 deposit, lateFee, gracePeriod);
                         
                         if (newLease != null) {
+                            target.setStatus("Approved");
                             leaseCreated = true;
                             printBoxHeader("APPLICATION APPROVED");
                             System.out.printf("| %-50s|%n", " Application : " + targetID + " - Approved");
@@ -1354,10 +1355,9 @@ public class SearchApplicationModule {
             if (month < 1 || month > 12) return false;
             if (day < 1 || day > 31)     return false;
             if (year < 2025)             return false;
-            int[] daysInMonth = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-            if (day > daysInMonth[month - 1]) return false;
+            LocalDate.of(year, month, day);
             return true;
-        } catch (NumberFormatException e) {
+        } catch (java.time.DateTimeException | NumberFormatException e) {
             return false;
         }
     }

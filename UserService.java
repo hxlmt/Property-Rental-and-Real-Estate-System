@@ -3,7 +3,7 @@ package models;
  */
 public class UserService {
     private User[] userList=new User[500];
-    private static int numOfUsers = 0;
+    private int numOfUsers = 0;
     
     public boolean register(User user){
         if (user == null) {

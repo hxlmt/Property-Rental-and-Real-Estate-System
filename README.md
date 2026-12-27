@@ -2,6 +2,22 @@
 
 A Java console application for an academic property rental workflow. It supports admin, agent, tenant and landlord menus.
 
+## Download and Run on Windows
+
+[Download the latest Windows version](https://github.com/hxlmt/Property-Rental-and-Real-Estate-System/releases/latest)
+
+1. Under **Assets**, download `Property-Rental-Windows-x64.zip`.
+2. Extract the entire ZIP.
+3. Double-click `PropertyRental.exe`.
+
+Java is included. No separate Java installation or compiler is required.
+
+Keep `PropertyRental.exe`, `app/`, `runtime/`, `licenses/` and `README.txt` together.
+
+Demo login: `admin / admin123`.
+
+Records reset when the application exits. Payments are simulated.
+
 ## Features
 
 - Register and log in with role-specific menus.
@@ -13,13 +29,13 @@ A Java console application for an academic property rental workflow. It supports
 - Simulate rent payments, apply agreed late fees after the grace period, and prevent duplicate payments.
 - Generate occupancy, agent performance, overdue and revenue reports; export reports as UTF-8 text.
 
-## Requirements
+## Requirements for Building from Source
 
 - JDK 21 or newer, with `java`, `javac` and `jar` on PATH.
 - No Maven, Gradle, database or third-party Java dependencies.
 - Python 3 is optional and used only for the automated test runner.
 
-## Run on Windows
+## Build and Run from Source on Windows
 
 Extract the source package, then double-click `build.bat` followed by `run.bat`, or run these from a terminal in the project folder:
 
